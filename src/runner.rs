@@ -50,15 +50,19 @@ impl Runner {
         log::debug!("found tracks: {:?}", tracks);
 
         for (n, ref track) in tracks.into_iter().enumerate() {
-            let track = self
+            match self
                 .fetch_track(track, Some((n + 1) as u16))
                 .await
-                .with_context(|| format!("Failed to download album: {}", album.as_ref()))?;
-
-            self.fs
-                .add_music(track)
-                .await
-                .with_context(|| format!("Failed to save album: {}", album.as_ref()))?;
+                .with_context(|| format!("Failed to download album: {}", album.as_ref()))
+            {
+                Ok(track) => {
+                    self.fs
+                        .add_music(track)
+                        .await
+                        .with_context(|| format!("Failed to save album: {}", album.as_ref()))?;
+                }
+                Err(e) => log::error!("While downloading: {:#?}", e),
+            }
         }
 
         Ok(())
