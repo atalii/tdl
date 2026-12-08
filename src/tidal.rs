@@ -20,6 +20,8 @@ pub enum AccessError {
     Base64Decode(#[from] base64::DecodeError),
     #[error("Couldn't tag file: {0}")]
     AudioTagging(#[from] metaflac::Error),
+    #[error("Missing track: {0}")]
+    MissingTrack(String),
 }
 
 type Result<T> = std::result::Result<T, AccessError>;
@@ -178,7 +180,9 @@ impl Access {
             todo!()
         };
 
-        let md = &md["data"];
+        let md = md
+            .get("data")
+            .ok_or(AccessError::MissingTrack(track_id.as_ref().to_string()))?;
 
         let serde_json::Value::String(title) = md["attributes"]["title"].clone() else {
             panic!("oops lmfao");
